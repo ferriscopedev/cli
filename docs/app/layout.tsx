@@ -4,6 +4,17 @@ import './global.css';
 
 const inter = Inter({ subsets: ['latin'] });
 
+const domainRedirect = `
+  if (window.location.hostname === 'ferriscopedev.github.io') {
+    window.location.replace(
+      'https://ferriscope.dev' +
+        window.location.pathname +
+        window.location.search +
+        window.location.hash,
+    );
+  }
+`;
+
 export const metadata = {
   title: {
     template: '%s | Ferriscope CLI Docs',
@@ -16,6 +27,9 @@ export const metadata = {
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={inter.className} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: domainRedirect }} />
+      </head>
       <body className="flex min-h-screen flex-col">
         <Provider>{children}</Provider>
       </body>
