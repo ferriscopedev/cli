@@ -1,0 +1,104 @@
+---
+title: CI and security gates
+---
+
+## Quality gates
+
+Add `--wait` and one or both policy options to a scan creation, wait, or rerun command:
+
+```bash
+ferriscope scans create \
+  --repo https://github.com/acme/protocol \
+  --branch "$GITHUB_REF_NAME" \
+  --name protocol \
+  --wait \
+  --fail-on-severity high \
+  --fail-on-score-below 80 \
+  --output json
+```
+
+`--fail-on-severity` fails when at least one finding exists at that severity or higher:
+
+| Threshold | Severities included in the gate |
+| --- | --- |
+| `critical` | Critical |
+| `high` | Critical and high |
+| `medium` | Critical, high, and medium |
+| `low` | Critical, high, medium, and low |
+| `info` | Every finding |
+
+`--fail-on-score-below` accepts a minimum score from 0 through 100. A missing score fails this gate rather than silently passing. Quality options require `--wait` so there is a completed result to evaluate.
+
+## GitHub Actions
+
+Install the CLI on the runner as described in [Installation](./installation), and store a `readwrite` API key as the `FERRISCOPE_API_KEY` Actions secret. A minimal job step is:
+
+```yaml
+- name: Run Ferriscope security gate
+  env:
+    FERRISCOPE_API_KEY: ${{ secrets.FERRISCOPE_API_KEY }}
+  run: |
+    ferriscope scans create \
+      --repo "https://github.com/${{ github.repository }}" \
+      --branch "${{ github.ref_name }}" \
+      --name "${{ github.repository }}-${{ github.run_number }}" \
+      --wait \
+      --no-input \
+      --fail-on-severity high \
+      --fail-on-score-below 80 \
+      --output json
+```
+
+## GitLab CI
+
+Store the key as a protected, masked CI/CD variable, then run:
+
+```yaml
+ferriscope_security:
+  script:
+    - >-
+      ferriscope scans create
+      --repo "$CI_REPOSITORY_URL"
+      --branch "$CI_COMMIT_REF_NAME"
+      --name "$CI_PROJECT_PATH-$CI_PIPELINE_ID"
+      --wait --no-input
+      --fail-on-severity high
+      --output json
+```
+
+The CLI must be installed in the job image or by an earlier setup step. Ensure `$CI_REPOSITORY_URL` resolves to a supported GitHub repository URL.
+
+## Scripting results
+
+JSON output contains only the result on stdout. Diagnostics remain on stderr:
+
+```bash
+ferriscope scans wait SCAN_ID --output json > result.json
+jq '{id, status, score, findings}' result.json
+```
+
+The final scan JSON is printed even when the scan fails or a quality gate fails. Do not discard it before troubleshooting.
+
+A successful HTTP operation is not necessarily a successful security gate. Check the process status directly rather than searching output text:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ferriscope scans wait "$SCAN_ID" \
+  --fail-on-severity high \
+  --fail-on-score-below 80 \
+  --output json | tee ferriscope-result.json
+```
+
+See the [command reference](/next/reference) for all exit codes. In particular, policy failure uses 1, scan failure uses 5, and wait timeout uses 6.
+
+## Timeouts and retries
+
+Set a deadline appropriate for the project:
+
+```bash
+ferriscope scans wait SCAN_ID --wait-timeout 3600
+```
+
+A timeout leaves the scan running remotely. Rerun the wait command when the job resumes. Transient read requests retry automatically; scan creation and other mutations do not, preventing accidental duplicate work.

@@ -1,0 +1,148 @@
+---
+title: Scans and reports
+---
+
+## Start a repository scan
+
+```bash
+ferriscope scans create \
+  --repo https://github.com/acme/protocol \
+  --branch main \
+  --name protocol
+```
+
+Repository URLs must identify a GitHub repository. Ferriscope checks that the repository exists and is accessible to your account. Private repositories also require the appropriate GitHub connection and plan.
+
+`--branch` is optional. Dependencies are included by default; disable their analysis with `--no-dependencies`.
+
+## Start a Solana program scan
+
+```bash
+ferriscope scans create \
+  --program-id TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA \
+  --cluster mainnet \
+  --name token-program
+```
+
+Available clusters are `mainnet`, `devnet`, `testnet`, and `custom`. For a custom RPC endpoint:
+
+```bash
+ferriscope scans create \
+  --program-id YOUR_PROGRAM_ADDRESS \
+  --cluster custom \
+  --rpc-url https://rpc.example.com \
+  --name custom-program
+```
+
+Provide exactly one target. `--repo` and `--program-id` cannot be combined. `--branch` is repository-only; cluster and RPC options are program-only.
+
+## Create and wait
+
+Without `--wait`, creation returns as soon as the scan is queued:
+
+```bash
+ferriscope scans create --repo https://github.com/acme/protocol --name protocol
+```
+
+Use the returned ID to inspect or wait for it:
+
+```bash
+ferriscope scans get SCAN_ID
+ferriscope scans wait SCAN_ID --wait-timeout 1800
+```
+
+To wait immediately after creation:
+
+```bash
+ferriscope scans create \
+  --repo https://github.com/acme/protocol \
+  --name protocol \
+  --wait
+```
+
+A timeout or Ctrl-C does not cancel the remote scan. Resume with `scans wait`. The default wait deadline is 1,800 seconds and the default initial polling interval is two seconds.
+
+## List and inspect scans
+
+```bash
+ferriscope scans list
+ferriscope scans list --status completed --all
+ferriscope scans list --search protocol --sort score_high
+ferriscope scans list --project https://github.com/acme/protocol
+ferriscope scans get SCAN_ID
+ferriscope scans findings SCAN_ID
+```
+
+Page size defaults to 50 and is capped at 100. `--all` starts at page 1, follows all pages, and stops with an error rather than silently truncating inconsistent or excessive results. Combine explicit page numbers above 1 with single-page output.
+
+## Analytics and projects
+
+Inspect organization totals, score and finding trends, or per-project health:
+
+```bash
+ferriscope scans stats
+ferriscope scans stats --project https://github.com/acme/protocol --from 2026-01-01
+ferriscope scans trends --granularity week
+ferriscope scans trends --granularity month --project YOUR_PROGRAM_ADDRESS --output json
+ferriscope scans projects
+```
+
+Trend granularity is `day`, `week`, or `month`. Date filters accept the API's `from` and `to` date values.
+
+## Reports and exports
+
+View the structured report:
+
+```bash
+ferriscope scans report SCAN_ID --output json
+```
+
+Export a completed report:
+
+```bash
+ferriscope scans export SCAN_ID --format json --to report.json
+ferriscope scans export SCAN_ID --format sarif --to report.sarif
+ferriscope scans export SCAN_ID --format pdf --to report.pdf
+```
+
+Formats are `json`, `markdown`, `csv`, `sarif`, and `pdf`. JSON, Markdown, and CSV are generally available. SARIF requires Pro or higher, and PDF requires Business or higher. A report must be ready before it can be exported.
+
+Existing files are protected. Add `--force` to overwrite one, or use `--to -` to write raw report bytes to stdout:
+
+```bash
+ferriscope scans export SCAN_ID --format json --to - > report.json
+```
+
+## Public sharing
+
+Create, inspect, or revoke a public report link:
+
+```bash
+ferriscope scans share SCAN_ID --expires-in-hours 24
+ferriscope scans share-get SCAN_ID
+ferriscope scans unshare SCAN_ID --yes
+```
+
+Omit `--expires-in-hours` for a link without an expiry. Treat public URLs as shared secrets and revoke them when access is no longer needed.
+
+## Per-scan finding statuses
+
+Scan-level overrides use the finding key from the report:
+
+```bash
+ferriscope scans statuses SCAN_ID
+ferriscope scans set-finding-status SCAN_ID FINDING_KEY acknowledged --note "Reviewed"
+ferriscope scans clear-finding-status SCAN_ID FINDING_KEY --yes
+```
+
+For persistent project finding reviews, use `findings review` instead.
+
+## Rerun or delete scans
+
+```bash
+ferriscope scans rerun SCAN_ID --wait
+ferriscope scans delete SCAN_ID
+ferriscope scans bulk-delete SCAN_ID_1 SCAN_ID_2 --yes
+```
+
+Rerunning requeues the scan and preserves its target and branch. Deletion also removes the stored report and requires confirmation. Bulk deletion accepts up to 100 IDs. Use `--yes` only in deliberate noninteractive automation.

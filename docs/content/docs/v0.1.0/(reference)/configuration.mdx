@@ -1,0 +1,69 @@
+---
+title: Configuration and output
+---
+
+## Configuration precedence
+
+Command-line flags override environment variables, which override the selected profile, which overrides built-in defaults.
+
+Select a profile with `--profile`, `FERRISCOPE_PROFILE`, or the configuration file's `default_profile`. The built-in profile name is `production` and the default API URL is `https://api.ferriscope.dev`.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `FERRISCOPE_API_KEY` | Supplies the API key directly. Recommended for CI secrets. |
+| `FERRISCOPE_API_KEY_FILE` | Reads the API key from a mounted secret file. |
+| `FERRISCOPE_API_URL` | Overrides the API URL for the selected profile. |
+| `FERRISCOPE_PROFILE` | Selects a named profile. |
+| `FERRISCOPE_OUTPUT` | Sets `table`, `json`, or `jsonl` output. |
+| `FERRISCOPE_CONFIG_DIR` | Uses a different configuration and credential directory. |
+
+An inline environment key takes priority over a key file, followed by the operating system credential store and then an explicit file-backed credential.
+
+## Profile files
+
+The CLI stores non-secret defaults in `config.toml` inside its user configuration directory:
+
+```toml
+default_profile = "production"
+
+[profiles.production]
+api_url = "https://api.ferriscope.dev"
+output = "table"
+```
+
+Use `FERRISCOPE_CONFIG_DIR` when you need an isolated configuration, such as inside a container or a temporary automation job.
+
+## Output formats
+
+Human-readable tables are the default:
+
+```bash
+ferriscope scans list
+```
+
+JSON emits one complete document and preserves Ferriscope field names:
+
+```bash
+ferriscope scans list --output json
+ferriscope scans get SCAN_ID --output json
+```
+
+JSON Lines emits one resource per line for list commands:
+
+```bash
+ferriscope findings list --all --output jsonl
+```
+
+Data goes to stdout; progress and diagnostics go to stderr. This makes redirection safe:
+
+```bash
+ferriscope scans get SCAN_ID --output json > scan.json
+```
+
+Color and progress displays are disabled in noninteractive output. Use `--no-color`, `--quiet`, and `--no-input` as needed in automation.
+
+## Timeouts
+
+`--timeout` controls individual HTTP request timeouts and defaults to 30 seconds. Scan waiting has a separate `--wait-timeout` option because scans can legitimately take much longer than one request.

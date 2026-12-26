@@ -1,0 +1,98 @@
+---
+title: Command reference and troubleshooting
+---
+
+## Global options
+
+These options can be used with API-backed commands:
+
+| Option | Description |
+| --- | --- |
+| `--profile NAME` | Select a configuration and credential profile. |
+| `--api-url URL` | Override the Ferriscope API URL. |
+| `--output FORMAT` | Choose `table`, `json`, or `jsonl`. |
+| `--no-color` | Disable colored terminal output. |
+| `--no-input` | Forbid interactive prompts. |
+| `--quiet` | Suppress nonessential diagnostics. |
+| `--verbose` | Show request diagnostics without exposing the API key. |
+| `--timeout SECONDS` | Set the per-request timeout; default 30. |
+
+Use `ferriscope COMMAND --help` and `ferriscope COMMAND SUBCOMMAND --help` for the authoritative argument list.
+
+## Command groups
+
+| Group | Purpose |
+| --- | --- |
+| `auth`, `user`, `org`, `keys` | Credentials, profile, organizations, membership, and API keys. |
+| `usage`, `billing` | Quota inspection, subscriptions, payment methods, and scan-hour credits. |
+| `scans`, `findings` | Scan lifecycle, analytics, reports, sharing, triage, reviews, and assignment. |
+| `schedules`, `monitors`, `account-watch`, `repos` | Recurring scans, Program Watch, Account Watch, and GitHub repository automation. |
+| `notifications`, `webhooks` | In-app notifications, outbound webhooks, and delivery history. |
+| `alert-rules`, `alert-groups`, `integrations` | Alert routing and Slack, Discord, Jira, Linear, and GitHub integrations. |
+| `rpc`, `feedback` | Solana RPC validation and product feedback. |
+| `completions`, `version` | Shell completions and client version. |
+
+## Exit codes
+
+| Code | Meaning | Typical action |
+| --- | --- | --- |
+| 0 | Operation and quality gates succeeded. | Continue the job. |
+| 1 | A quality gate failed. | Inspect findings or score in the result. |
+| 2 | Arguments, configuration, or local validation failed. | Correct the command or account configuration. |
+| 3 | Authentication, authorization, plan, or quota was denied. | Check key validity, role, plan, and remaining quota. |
+| 4 | The requested resource was not found. | Check its ID and the key's organization scope. |
+| 5 | Ferriscope marked the scan as failed. | Read `failure_reason` in the final result. |
+| 6 | The wait deadline expired. | Wait again with the same scan ID or increase the deadline. |
+| 7 | Network, API, response, or local file operation failed. | Check connectivity, service status, and output paths. |
+| 130 | The command was interrupted. | Resume waiting if the scan is still running remotely. |
+
+## Common problems
+
+### `no API key found`
+
+Run `ferriscope auth login` or set `FERRISCOPE_API_KEY`. If you use a named profile, pass the same `--profile` to login and subsequent commands.
+
+### HTTP 401
+
+Check that the key was copied completely and has not been revoked. Run `ferriscope auth status --verify` to confirm.
+
+### HTTP 403
+
+Check the key permission, your organization role, and whether the operation is allowed on your plan. A `read` key cannot create or modify resources.
+
+### Report not ready
+
+Wait for the scan to complete before exporting. A failed scan may not have a report.
+
+### Repository not found or inaccessible
+
+Confirm the GitHub URL and your GitHub connection. Private repositories need both repository access and a plan that supports private scans.
+
+### Quality options rejected
+
+Add `--wait`. The CLI cannot evaluate a severity or score gate while a scan is still queued.
+
+### Output file already exists
+
+Choose another `--to` path or deliberately add `--force`.
+
+### Noninteractive confirmation error
+
+Add `--yes` only when the destructive operation is intentional. The CLI does not prompt in a non-TTY job.
+
+### Timeout without cancellation
+
+The remote scan continues. Record the scan ID and run `ferriscope scans wait SCAN_ID` later.
+
+### Credential service unavailable
+
+On a headless machine, use `ferriscope auth login --store file` or an environment-provided secret.
+
+## Security checklist
+
+- Prefer `read` keys for reporting jobs and `readwrite` only when needed.
+- Store CI keys in encrypted, masked secret variables.
+- Never put keys in command arguments, source control, job logs, or documentation.
+- Use organization-scoped keys for shared automation.
+- Revoke unused or compromised keys in Ferriscope account settings.
+- Protect exported reports according to your organization's data policy.

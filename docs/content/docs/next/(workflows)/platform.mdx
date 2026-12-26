@@ -1,0 +1,222 @@
+---
+title: Account and platform administration
+---
+
+These commands manage the account and organization associated with the active API key. Mutations require `readwrite`; organization role and plan checks still apply.
+
+## User profile
+
+```bash
+ferriscope user show
+ferriscope user get USER_ID
+ferriscope user check-username desired-name
+ferriscope user update --firstname Ada --lastname Lovelace --job-title "Security Engineer"
+ferriscope user update --email new-address@example.com
+ferriscope user upload-avatar ./avatar.png
+```
+
+Avatar uploads accept PNG or JPEG files under 2 MiB. Changing email requires verification of the new address.
+
+## Organizations and members
+
+```bash
+ferriscope org show
+ferriscope org list
+ferriscope org check-slug acme-security
+ferriscope org create --name "Acme Security" --slug acme-security
+ferriscope org update ORG_ID --name "Acme Application Security"
+ferriscope org delete ORG_ID --yes
+```
+
+`org create` generates a unique slug when `--slug` is omitted. `org show` describes the key's active organization; list and management operations use explicit organization IDs.
+
+Manage membership and invitations:
+
+```bash
+ferriscope org members ORG_ID
+ferriscope org set-role ORG_ID USER_ID developer
+ferriscope org remove-member ORG_ID USER_ID --yes
+ferriscope org leave ORG_ID --yes
+
+ferriscope org invite ORG_ID --email developer@example.com --role developer
+ferriscope org invitations ORG_ID
+ferriscope org cancel-invitation ORG_ID INVITATION_ID --yes
+ferriscope org pending-invitations
+ferriscope org accept-invitation INVITATION_TOKEN
+```
+
+Roles are `viewer`, `developer`, `admin`, and `owner`, subject to the API's role-transition rules.
+
+## API keys
+
+```bash
+ferriscope keys list --page 1 --limit 50
+ferriscope keys create --name ci-production --org-id ORG_ID --permissions readwrite
+ferriscope keys revoke KEY_ID
+ferriscope keys reactivate KEY_ID
+ferriscope keys delete KEY_ID --yes
+```
+
+Copy the `key` returned by `keys create` immediately. It is the only time the full secret is available. Prefer `read` for reporting and restrict `readwrite` to jobs that mutate resources. Deleting the currently used key can invalidate the session running the command.
+
+## Repositories and GitHub
+
+```bash
+ferriscope repos list --search protocol --status active
+ferriscope repos update REPOSITORY_ID --active true --scan-on-push true
+ferriscope repos update REPOSITORY_ID --pr-gate-enabled true --pr-gate-threshold high
+ferriscope repos update REPOSITORY_ID --push-branches main,release --base-branches main
+ferriscope repos sync REPOSITORY_ID
+ferriscope repos branches REPOSITORY_ID
+ferriscope repos pr-scans REPOSITORY_ID
+ferriscope repos branch-scans REPOSITORY_ID
+ferriscope repos delete REPOSITORY_ID --yes
+```
+
+Inspect connected GitHub resources:
+
+```bash
+ferriscope repos github-repos
+ferriscope repos github-orgs
+ferriscope repos github-users --project-key https://github.com/acme/protocol
+ferriscope repos verify --repo https://github.com/acme/protocol
+ferriscope repos discover
+```
+
+These operations require the appropriate GitHub OAuth or GitHub App connection.
+
+## Notifications
+
+```bash
+ferriscope notifications list --unread-only --page 1 --limit 50
+ferriscope notifications unread-count
+ferriscope notifications get NOTIFICATION_ID
+ferriscope notifications read NOTIFICATION_ID
+ferriscope notifications read-all
+ferriscope notifications delete NOTIFICATION_ID --yes
+```
+
+## Webhooks
+
+```bash
+ferriscope webhooks list
+ferriscope webhooks create --url https://example.com/ferriscope --secret YOUR_SIGNING_SECRET
+ferriscope webhooks update WEBHOOK_ID --active false
+ferriscope webhooks update WEBHOOK_ID --url https://example.com/new-endpoint
+ferriscope webhooks deliveries WEBHOOK_ID
+ferriscope webhooks delete WEBHOOK_ID --yes
+```
+
+Store webhook secrets in your secret manager. The API signs deliveries so receivers can verify authenticity.
+
+## Alert rules and groups
+
+Alert groups define email recipients:
+
+```bash
+ferriscope alert-groups list
+ferriscope alert-groups create --name security-team --emails security@example.com,oncall@example.com
+ferriscope alert-groups update GROUP_ID --name application-security
+ferriscope alert-groups delete GROUP_ID --yes
+```
+
+Alert rules define events, delivery channels, and target filters. Channel and filter values are JSON objects:
+
+```bash
+ferriscope alert-rules list
+ferriscope alert-rules create \
+  --name failed-production-scans \
+  --event-types scan.failed \
+  --channels '{"in_app":true}' \
+  --filters '{"repository_urls":["https://github.com/acme/protocol"]}'
+ferriscope alert-rules update RULE_ID --active false
+ferriscope alert-rules delete RULE_ID --yes
+```
+
+Program Watch events require a plan that supports Program Watch and a `monitored_program_ids` filter. Account Watch events use `monitored_account_ids` and accept per-account detection settings:
+
+```bash
+ferriscope alert-rules create \
+  --name watched-account-changes \
+  --event-types account.balance_changed,account.owner_changed \
+  --channels '{"in_app":true}' \
+  --filters '{"monitored_account_ids":["ACCOUNT_ID"]}' \
+  --detection-configs '{"ACCOUNT_ID":[{"type":"balance_change","direction":"decrease","min_lamports":"1000000"},{"type":"owner_change"}]}'
+ferriscope alert-rules update RULE_ID \
+  --detection-configs '{"ACCOUNT_ID":[{"type":"outflow","min_lamports":"5000000"}]}'
+```
+
+See Account Watch for all event types, vote-account rules, and threshold options.
+
+## Integrations
+
+List, synchronize, or remove integrations:
+
+```bash
+ferriscope integrations list
+ferriscope integrations sync
+ferriscope integrations delete INTEGRATION_ID --yes
+```
+
+Inspect Slack and Discord connections:
+
+```bash
+ferriscope integrations slack-show
+ferriscope integrations slack-channels
+ferriscope integrations slack-users
+ferriscope integrations slack-user-groups
+ferriscope integrations slack-disconnect --yes
+ferriscope integrations discord-show
+ferriscope integrations discord-create --webhook-url https://discord.com/api/webhooks/...
+ferriscope integrations discord-disconnect --yes
+```
+
+Manage Jira and Linear defaults and discovery:
+
+```bash
+ferriscope integrations jira-show
+ferriscope integrations jira-update --default-project-key SEC
+ferriscope integrations jira-projects
+ferriscope integrations jira-issue-types --project-key SEC
+ferriscope integrations jira-priorities
+ferriscope integrations jira-users --project-key SEC
+ferriscope integrations jira-disconnect --yes
+
+ferriscope integrations linear-show
+ferriscope integrations linear-update --default-team-id TEAM_ID
+ferriscope integrations linear-teams
+ferriscope integrations linear-users
+ferriscope integrations linear-disconnect --yes
+```
+
+OAuth connections are established through the web application. After connecting, these commands manage and inspect the integration through the CLI.
+
+## Billing and scan-hour credits
+
+```bash
+ferriscope billing show ORG_ID
+ferriscope billing invoices ORG_ID
+ferriscope billing subscribe ORG_ID --payment-method-id pm_123 --tier pro --yearly
+ferriscope billing change-tier ORG_ID --tier business
+ferriscope billing cancel ORG_ID --reason "Migrating billing owner" --yes
+ferriscope billing reactivate ORG_ID
+ferriscope billing portal ORG_ID --return-url https://app.ferriscope.dev/settings/organization
+ferriscope billing add-payment-method ORG_ID --payment-method-id pm_123
+ferriscope billing remove-payment-method ORG_ID pm_123 --yes
+ferriscope billing credit-packs ORG_ID
+ferriscope billing purchase-credits ORG_ID --payment-method-id pm_123 --pack-hours 10
+```
+
+Payment method IDs come from Stripe's secure payment flow. Never put card numbers in CLI arguments. Subscription and credit operations require the necessary organization role and a configured billing provider.
+
+## Feedback
+
+```bash
+ferriscope feedback submit \
+  --rating 5 \
+  --category feature \
+  --message "Add this workflow to the CI templates" \
+  --page-url https://app.ferriscope.dev/findings
+```
+
+Categories are `bug`, `feature`, and `general`. Ratings range from 1 to 5.

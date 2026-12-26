@@ -1,0 +1,36 @@
+---
+title: Introduction
+description: Ferriscope CLI is a command-line client for Solana security scans, CI gates, reports, and monitoring.
+---
+
+Ferriscope CLI brings Solana security workflows into your terminal and CI pipelines. Use it to scan GitHub repositories and deployed programs, enforce security gates, export reports, triage findings, and manage continuous monitoring.
+
+## Where to start?
+
+<Cards>
+  <Card title="Installation" href="/next/installation">
+    Step-by-step guide to install Ferriscope CLI on macOS, Linux, or Windows.
+  </Card>
+  <Card title="Quickstart" href="/next/scans">
+    Run your first repository or Solana program scan and wait for the result.
+  </Card>
+</Cards>
+
+## Your first security gate
+
+Authenticate with a Ferriscope API key, then create and wait for a scan:
+
+```bash
+ferriscope auth login
+ferriscope scans create \
+  --repo https://github.com/acme/protocol \
+  --branch main \
+  --name protocol \
+  --wait \
+  --fail-on-severity high \
+  --fail-on-score-below 80
+```
+
+The command succeeds only when the scan completes and both gates pass. Add `--output json` to consume the final result in automation.
+
+New to CI automation? Follow the [GitHub Actions and GitLab examples](/next/ci).

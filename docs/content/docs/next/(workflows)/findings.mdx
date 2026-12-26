@@ -1,0 +1,126 @@
+---
+title: Findings and triage
+---
+
+## Search findings
+
+List findings across the active organization:
+
+```bash
+ferriscope findings list
+```
+
+Filter by project, severity, status, category, text, regression state, or assignee:
+
+```bash
+ferriscope findings list --project-key https://github.com/acme/protocol
+ferriscope findings list --severity critical
+ferriscope findings list --status open
+ferriscope findings list --status accepted-risk
+ferriscope findings list --category security
+ferriscope findings list --search arithmetic
+ferriscope findings list --regressed true
+ferriscope findings list --assignee USER_ID
+```
+
+Combine filters and retrieve all pages:
+
+```bash
+ferriscope findings list --severity high --status open --all --output json
+```
+
+Sort results with `--sort-by` and `--sort-direction`:
+
+```bash
+ferriscope findings list --sort-by last_seen --sort-direction desc
+```
+
+## Summaries and filter values
+
+Retrieve aggregate counts and the categories or projects available for the current filters:
+
+```bash
+ferriscope findings summary
+ferriscope findings summary --severity high --tab solana
+ferriscope findings categories --project-key YOUR_PROJECT
+ferriscope findings project-keys --status open
+```
+
+Metadata commands accept the same project, status, severity, category, search, tab, assignee, and regression filters where applicable.
+
+## Inspect one finding
+
+```bash
+ferriscope findings get FINDING_ID
+ferriscope scans findings SCAN_ID
+```
+
+The first command retrieves a persistent project finding, including its review state, assessment version, evidence, and assignees. The second lists project findings associated with one scan.
+
+## Update triage status
+
+```bash
+ferriscope findings set-status FINDING_ID acknowledged
+ferriscope findings set-status FINDING_ID false-positive --note "Verified against caller checks"
+ferriscope findings set-status FINDING_ID resolved --note "Fixed in release 1.4"
+```
+
+Legacy status updates support `open`, `acknowledged`, `false-positive`, and `resolved`.
+
+## Full finding reviews
+
+The review API also supports accepted risk and note-only dispositions, optimistic concurrency, structured evidence, and review expiry:
+
+```bash
+ferriscope findings review FINDING_ID accepted-risk \
+  --expected-version 1 \
+  --note "Compensating controls are documented and monitored." \
+  --reason-code compensating_control \
+  --evidence ticket=SEC-123 \
+  --evidence commit=abc123 \
+  --expires-at 2027-01-01T00:00:00Z
+
+ferriscope findings review FINDING_ID note-only \
+  --expected-version 2 \
+  --note "Context recorded during the security review." \
+  --reason-code reviewer_note
+
+ferriscope findings review FINDING_ID resolved --expected-version 3
+```
+
+Dispositions are `open`, `acknowledged`, `false-positive`, `accepted-risk`, `resolved`, and `note-only`. False-positive, accepted-risk, and note-only reviews require a 10–5000 byte rationale and a lowercase snake_case reason code. Accepted risk also requires a future RFC 3339 expiry. Use the `assessment_version` returned by `findings get` as `--expected-version`; a conflict means another reviewer changed the finding and it must be reloaded.
+
+## Assignment and issue trackers
+
+Assign to an organization member or clear all assignment and issue references:
+
+```bash
+ferriscope findings assign FINDING_ID --user-id USER_ID
+ferriscope findings assign FINDING_ID --clear
+```
+
+Create a GitHub, Jira, or Linear issue through an existing integration:
+
+```bash
+ferriscope findings assign FINDING_ID --github-login octocat
+
+ferriscope findings assign FINDING_ID \
+  --jira-account-id ACCOUNT_ID \
+  --jira-project-key SEC \
+  --jira-issue-type Bug \
+  --jira-priority High
+
+ferriscope findings assign FINDING_ID \
+  --linear-assignee-id USER_ID \
+  --linear-team-id TEAM_ID
+```
+
+Preview generated issue content without creating an issue:
+
+```bash
+ferriscope findings preview-github-issue FINDING_ID
+ferriscope findings preview-jira-issue FINDING_ID --project-key SEC --issue-type Bug --priority High
+ferriscope findings preview-linear-issue FINDING_ID
+```
+
+Status changes, reviews, and assignments require `readwrite` permission and a developer or higher organization role. External issue creation additionally requires the corresponding configured integration and plan.

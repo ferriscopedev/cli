@@ -1,0 +1,70 @@
+---
+title: Scan schedules
+---
+
+Schedules run recurring repository or program scans. They require a Ferriscope plan that includes continuous monitoring and an API key with `readwrite` permission for changes.
+
+## Create a schedule
+
+Use friendly UTC timing options:
+
+```bash
+ferriscope schedules create \
+  --name protocol-nightly \
+  --repo https://github.com/acme/protocol \
+  --branch main \
+  --daily-at 02:00
+
+ferriscope schedules create \
+  --name protocol-weekly \
+  --repo https://github.com/acme/protocol \
+  --weekly monday@06:30
+
+ferriscope schedules create \
+  --name program-six-hourly \
+  --program-id YOUR_PROGRAM_ADDRESS \
+  --every-hours 6
+```
+
+`--every-hours` accepts 1 through 24. Times use 24-hour `HH:MM` notation. Weekly days can be names such as `monday` or numbers 0 through 6, where 0 is Sunday.
+
+Raw cron expressions are also supported:
+
+```bash
+ferriscope schedules create \
+  --name protocol-cron \
+  --repo https://github.com/acme/protocol \
+  --cron "0 0 2 * * *"
+```
+
+Cron uses six fields—seconds, minutes, hours, day of month, month, and weekday. All schedules use UTC.
+
+## Inspect and update schedules
+
+```bash
+ferriscope schedules list
+ferriscope schedules list --active true --all
+ferriscope schedules get SCHEDULE_ID
+ferriscope schedules update SCHEDULE_ID --name new-name
+ferriscope schedules update SCHEDULE_ID --cron "0 30 3 * * *"
+ferriscope schedules update SCHEDULE_ID --repo https://github.com/acme/protocol-v2 --branch main
+ferriscope schedules update SCHEDULE_ID --program-id YOUR_PROGRAM_ADDRESS --cluster devnet
+ferriscope schedules update SCHEDULE_ID --program-id YOUR_PROGRAM_ADDRESS --cluster custom --rpc-url https://rpc.example.com
+```
+
+Changing between repository and program targets clears fields belonging to the previous target. Provide only one of `--repo` or `--program-id` in an update. `--branch` requires a repository target; cluster and RPC options require a program target.
+
+Pause and resume without constructing a full update:
+
+```bash
+ferriscope schedules pause SCHEDULE_ID
+ferriscope schedules resume SCHEDULE_ID
+```
+
+## Delete a schedule
+
+```bash
+ferriscope schedules delete SCHEDULE_ID
+```
+
+Deletion stops future runs. It does not delete scans that the schedule already created. Noninteractive deletion requires `--yes`.

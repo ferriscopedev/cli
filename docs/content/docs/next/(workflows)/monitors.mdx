@@ -1,0 +1,71 @@
+---
+title: Program monitoring
+---
+
+Program monitors watch a Solana program's deployed bytecode and detect changes. This feature requires a Ferriscope plan that includes Program Watch.
+
+## Create a monitor
+
+```bash
+ferriscope monitors create \
+  --program-id YOUR_PROGRAM_ADDRESS \
+  --name production-program \
+  --cluster mainnet
+```
+
+Program Watch uses the API server's polling interval. Monitor responses expose this as `poll_interval_seconds`; individual monitors cannot override it.
+
+Use a custom RPC endpoint when needed:
+
+```bash
+ferriscope monitors create \
+  --program-id YOUR_PROGRAM_ADDRESS \
+  --cluster custom \
+  --rpc-url https://rpc.example.com
+```
+
+Validate a custom endpoint before use:
+
+```bash
+ferriscope rpc validate --rpc-url https://rpc.example.com
+```
+
+## Inspect and update monitors
+
+```bash
+ferriscope monitors list
+ferriscope monitors list --active true --all
+ferriscope monitors get MONITOR_ID
+ferriscope monitors update MONITOR_ID --name new-name
+ferriscope monitors update MONITOR_ID --active false
+```
+
+The detail view includes the polling interval, last check, last detected change, next check, failure count, and audited bytecode state. A null audited hash means no matching completed audit has been recorded for the current bytecode.
+
+## Pause and resume
+
+```bash
+ferriscope monitors pause MONITOR_ID
+ferriscope monitors resume MONITOR_ID
+```
+
+## Linked alert rules
+
+Program Watch events include `program.changed`, `program.upgraded`, `program.authority_changed`, `program.became_immutable`, `program.closed`, and `watch.paused`. Select watched programs in the alert-rule filter:
+
+```bash
+ferriscope alert-rules create \
+  --name production-program-changes \
+  --event-types program.changed,program.upgraded \
+  --channels '{"in_app":true}' \
+  --filters '{"monitored_program_ids":["MONITOR_ID"]}'
+ferriscope monitors alert-rules MONITOR_ID
+```
+
+## Delete a monitor
+
+```bash
+ferriscope monitors delete MONITOR_ID
+```
+
+Deletion stops future checks and requires confirmation. Use `--yes` for an intentional noninteractive deletion.

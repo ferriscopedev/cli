@@ -1,0 +1,82 @@
+---
+title: Authentication
+---
+
+## Create an API key
+
+Open your Ferriscope account settings and create an API key, or use `ferriscope keys create` with an existing `readwrite` key. Copy the new key immediately; the full value is shown only once.
+
+Choose the smallest permission that supports your workflow:
+
+| Permission | Intended use |
+| --- | --- |
+| `read` | List and inspect account, organization, scan, finding, report, schedule, monitor, repository, integration, notification, billing, and usage data available to the key. |
+| `readwrite` | Everything in `read`, plus mutations allowed by your organization role and plan. |
+
+An organization-scoped key can access only that organization. A personal key uses your personal organization. Keys never grant permissions beyond your current organization role. For example, a viewer cannot create scans with a `readwrite` key.
+
+## Log in interactively
+
+```bash
+ferriscope auth login
+```
+
+Enter the key at the hidden prompt. By default it is stored in macOS Keychain, Windows Credential Manager, or Linux Secret Service.
+
+On a headless machine without a credential service, explicitly choose a private credential file:
+
+```bash
+ferriscope auth login --store file
+```
+
+You can also pipe the key through standard input:
+
+```bash
+ferriscope auth login --api-key-stdin
+```
+
+Check the active account and organization:
+
+```bash
+ferriscope auth status --verify
+ferriscope org show
+```
+
+## Use environment variables in automation
+
+Set `FERRISCOPE_API_KEY` through your CI provider's encrypted secret storage:
+
+```bash
+export FERRISCOPE_API_KEY=YOUR_SECRET_VALUE
+ferriscope auth status --verify
+```
+
+Alternatively, mount a secret file and set:
+
+```bash
+export FERRISCOPE_API_KEY_FILE=/run/secrets/ferriscope_key
+```
+
+<Callout type="warn" title="Warning">
+There is intentionally no `--api-key VALUE` argument. Command arguments can be recorded in shell history and process listings.
+</Callout>
+
+## Profiles
+
+Profiles are useful for separate production, staging, or organization contexts:
+
+```bash
+ferriscope --profile production auth login
+ferriscope --profile staging --api-url https://staging-api.example.com auth login
+ferriscope --profile production scans list
+```
+
+The default API URL is `https://api.ferriscope.dev`. See [Configuration](/v0.1.0/configuration) for environment variables and output defaults.
+
+## Log out or revoke a key
+
+```bash
+ferriscope auth logout
+```
+
+Logout removes the locally stored credential. It does **not** revoke the key on Ferriscope. Revoke compromised or unused keys with `ferriscope keys revoke KEY_ID` or in Ferriscope account settings.

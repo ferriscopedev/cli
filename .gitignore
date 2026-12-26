@@ -1,0 +1,8 @@
+/target/
+/docs/node_modules/
+/docs/out/
+/docs/.next/
+/docs/.source/
+/docs/tsconfig.tsbuildinfo
+__pycache__/
+*.py[cod]

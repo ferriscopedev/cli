@@ -1,0 +1,5 @@
+{
+  "title": "Next",
+  "root": "version",
+  "pages": ["index", "(get-started)", "(workflows)", "(reference)"]
+}

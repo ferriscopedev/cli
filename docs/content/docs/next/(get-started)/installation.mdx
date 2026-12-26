@@ -1,0 +1,105 @@
+---
+title: Installation
+---
+
+The CLI supports macOS, Linux, and Windows. You also need access to a Ferriscope organization. No Rust toolchain, database, or local Solana installation is required when using a prebuilt binary.
+
+## Install with the setup script
+
+The installer detects your operating system and 64-bit CPU architecture, verifies the release archive's SHA-256 checksum, and installs into `$HOME/.local/bin`. It does not require administrator access or modify your shell startup files.
+
+### macOS and Linux
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.ferriscope.dev | sh
+```
+
+Add Ferriscope to your current shell and make it permanent in your shell startup file:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+To install a specific release instead of the latest release:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.ferriscope.dev | FERRISCOPE_VERSION=0.1.0 sh
+```
+
+To use a different installation directory:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.ferriscope.dev | FERRISCOPE_INSTALL_DIR="$HOME/bin" sh
+```
+
+On macOS, you may need to approve the downloaded binary according to your organization's security policy.
+
+### Windows
+
+Run this in PowerShell:
+
+```powershell
+irm https://sh.ferriscope.dev/install.ps1 | iex
+```
+
+The installer adds `$HOME\.local\bin` to `PATH` for the current session. Add that directory through Windows environment-variable settings to make the change permanent.
+
+To install a specific release, set the version before running the installer:
+
+```powershell
+$env:FERRISCOPE_VERSION = '0.1.0'
+irm https://sh.ferriscope.dev/install.ps1 | iex
+```
+
+To use a different installation directory, set `$env:FERRISCOPE_INSTALL_DIR` before running the installer.
+
+## Install a release archive manually
+
+Download your archive and `SHA256SUMS` from [GitHub Releases](https://github.com/ferriscopedev/cli/releases), verify the checksum, then extract the archive. It contains `ferriscope` on macOS and Linux or `ferriscope.exe` on Windows. Copy the binary into a directory on your `PATH`.
+
+## Install from a source bundle
+
+If you received the CLI as a source bundle and have Rust installed, run this from its project directory:
+
+```bash
+cargo install --path . --locked
+```
+
+## Verify the installation
+
+```bash
+ferriscope version
+ferriscope --help
+```
+
+To upgrade, rerun the setup script, replace the old binary with a newer release archive, or repeat the source installation command. Check `ferriscope version` after upgrading.
+
+## Shell completions
+
+Enable completions for your current shell.
+
+Bash:
+
+```bash
+source <(ferriscope completions bash)
+```
+
+Zsh:
+
+```bash
+source <(ferriscope completions zsh)
+```
+
+Fish:
+
+```fish
+ferriscope completions fish | source
+```
+
+PowerShell:
+
+```powershell
+ferriscope completions powershell | Out-String | Invoke-Expression
+```
+
+Your shell's standard completion directory can be used to load completions automatically in future sessions.

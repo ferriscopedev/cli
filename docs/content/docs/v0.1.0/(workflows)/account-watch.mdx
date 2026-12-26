@@ -1,0 +1,94 @@
+---
+title: Account Watch
+---
+
+Account Watch monitors a Solana account at finalized commitment and emits events for balance, ownership, data, closure, vote authority, commission, and transaction activity. It requires a Ferriscope plan that includes Account Watch.
+
+## Preview and create a watched account
+
+Previewing fetches the current account state without creating a monitor:
+
+```bash
+ferriscope account-watch preview --address YOUR_ACCOUNT_ADDRESS
+ferriscope account-watch create \
+  --address YOUR_ACCOUNT_ADDRESS \
+  --name production-treasury \
+  --cluster mainnet
+```
+
+Use a custom RPC endpoint when needed:
+
+```bash
+ferriscope account-watch create \
+  --address YOUR_ACCOUNT_ADDRESS \
+  --cluster custom \
+  --rpc-url https://rpc.example.com
+```
+
+The response identifies the account as `generic` or `vote`. Vote accounts include decoded vote state, enabling authority, commission, and withdrawal rules. Account Watch uses the API server's polling interval, returned as `poll_interval_seconds`; individual accounts cannot override it.
+
+## Inspect and update watched accounts
+
+```bash
+ferriscope account-watch list
+ferriscope account-watch list --active true --all
+ferriscope account-watch get ACCOUNT_ID
+ferriscope account-watch update ACCOUNT_ID --name new-name
+ferriscope account-watch update ACCOUNT_ID --active false
+ferriscope account-watch pause ACCOUNT_ID
+ferriscope account-watch resume ACCOUNT_ID
+```
+
+The detail response includes the current lamports, owner, data hash and size, observed slot, linked alert-rule count, polling state, closure time, and last error.
+
+Inspect detected events and linked alert rules:
+
+```bash
+ferriscope account-watch events ACCOUNT_ID --page 1 --limit 20
+ferriscope account-watch events ACCOUNT_ID --all --output jsonl
+ferriscope account-watch alert-rules ACCOUNT_ID
+```
+
+## Configure alert rules
+
+Account Watch events require a watched-account filter. Use `detection_configs` to configure rules per account ID:
+
+```bash
+ferriscope alert-rules create \
+  --name treasury-changes \
+  --event-types account.balance_changed,account.owner_changed \
+  --channels '{"in_app":true}' \
+  --filters '{"monitored_account_ids":["ACCOUNT_ID"]}' \
+  --detection-configs '{"ACCOUNT_ID":[{"type":"balance_change","direction":"decrease","min_lamports":"1000000","min_percent":1.5},{"type":"owner_change"}]}'
+```
+
+Lamport thresholds are unsigned integer strings greater than zero. `min_percent` is an optional positive percentage. Balance directions are `any`, `increase`, and `decrease`.
+
+| Event type | Detection rule and options |
+| --- | --- |
+| `account.balance_changed` | `balance_change`: optional `direction`, `min_lamports`, and `min_percent`. |
+| `account.owner_changed` | `owner_change`. |
+| `account.data_changed` | `data_change`; available for generic accounts. |
+| `account.closed` | `account_closed`. |
+| `account.authority_changed` | `vote_authority_change`: vote accounts only; `fields` contains one or more of `withdrawer`, `voter`, `node_pubkey`, `collectors`, or `bls_pubkey`. |
+| `account.commission_changed` | `commission_change`; vote accounts only. |
+| `account.withdrawal` | `withdrawal`: vote accounts only; optional `min_lamports`. |
+| `account.outflow` | `outflow`: optional `min_lamports`; use this for outgoing value from generic accounts. |
+| `account_watch.paused` | Automatic pause notification; no detection configuration is needed. |
+
+Update detection settings without changing the other alert-rule fields:
+
+```bash
+ferriscope alert-rules update RULE_ID \
+  --detection-configs '{"ACCOUNT_ID":[{"type":"outflow","min_lamports":"5000000"}]}'
+```
+
+The API validates that configuration keys refer to selected watched accounts and that each rule is supported by the account kind. If detection configuration is omitted for configurable events, the API creates default rules from `event_types`.
+
+## Delete a watched account
+
+```bash
+ferriscope account-watch delete ACCOUNT_ID
+```
+
+Deletion stops future checks and requires confirmation. Use `--yes` for an intentional noninteractive deletion.
